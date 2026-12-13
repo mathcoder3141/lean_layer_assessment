@@ -1,0 +1,247 @@
+version: 2
+
+models:
+  - name: stg_deals_snapshot
+    description: >
+      A weekly snapshot of the deals. Designed to show how a snapshot progresses from one week to the next.
+      Each row represents a deal and when the date of the snapshot,
+      capturing the stage, forecast_category, amount, close date, and owner.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - deal_id
+              - snapshot_date
+    columns:
+      - name: deal_id
+        data_type: varchar
+        description: "An identifier for the deal."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_deals')
+                field: deal_id
+
+      - name: snapshot_date
+        data_type: date
+        description: "The date the deal snapshot was captured."
+        data_tests:
+          - not_null
+
+      - name: deal_stage_name
+        data_type: varchar
+        description: "The stage the deal was in at the time of snapshot."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: "{{ var('deal_stage_names') }}"
+
+      - name: forecast_category
+        data_type: varchar
+        description: "The forecast category at time of snapshot."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: "{{ var('forecast_categories') }}"
+
+      - name: deal_amount
+        data_type: integer
+        description: "The amount of the deal at time of snapshot."
+        data_tests:
+          - not_null
+
+      - name: close_date
+        data_type: date
+        description: "The close data of a deal at time of snapshot."
+
+      - name: owner_id
+        data_type: varchar
+        description: "The owner of the deal at time of snapshot."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_owners')
+                field: owner_id
+
+  - name: stg_deals
+    description: >
+      Deal-level attributes and each row represents a single deal.
+    columns:
+      - name: deal_id
+        data_type: varchar
+        description: "The unique identifier for the deal."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: owner_id
+        data_type: varchar
+        description: "The identifier for the owner of this deal."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_owners')
+                field: owner_id
+
+      - name: created_date
+        data_type: date
+        description: "The date the deal was created."
+        data_tests:
+          - not_null
+
+      - name: close_date
+        data_type: date
+        description: "The date the deal is expected to close."
+
+      - name: deal_stage_name
+        data_type: varchar
+        description: "The name of the stage the deal is in."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: "{{ var('deal_stage_names') }}"
+
+      - name: forecast_category
+        data_type: varchar
+        description: '{{ doc("forecast_categories") }}'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: "{{ var('forecast_categories') }}"
+
+      - name: record_type
+        data_type: varchar
+        description: "{{ doc('deal_record_type') }}"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Channel', 'Direct']
+
+      - name: deal_type
+        data_type: varchar
+        description: "Describes if the deal is for a new customer of an existing customer."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['New Business', 'Existing Business']
+
+      - name: deal_order_type
+        data_type: varchar
+        description: "Describes the order type of the deal."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['New Client', 'Upsell', 'Cross-Sell']
+
+      - name: account_industry
+        data_type: varchar
+        description: "The industry of the account the deal is related to."
+
+      - name: account_region
+        data_type: varchar
+        description: "The region of the account the deal is related to."
+
+      - name: account_size
+        data_type: varchar
+        description: "The size of the account the deal is related to."
+
+      - name: deal_source
+        data_type: varchar
+        description: "The source of the deal."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Marketing Event', 'Inbound', 'Outbound', 'Referral', 'Partner']
+
+      - name: deal_amount
+        data_type: integer
+        description: "The amount of the deal."
+
+  - name: stg_owners
+    description: >
+      Metadata attributes for the owner.
+    columns:
+      - name: owner_id
+        data_type: varchar
+        description: "The identifier for the owner."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: full_name
+        data_type: varchar
+        description: "The full name of the owner."
+
+      - name: email
+        data_type: varchar
+        description: "The email address of the owner."
+
+      - name: role_start_date
+        data_type: date
+        description: "The date the owner started in their role."
+
+      - name: role_end_date
+        data_type: date
+        description: "The date the owner ended in their role."
+
+      - name: role_name
+        data_type: varchar
+        description: "The role name of the owner."
+
+      - name: manager_name
+        data_type: varchar
+        description: "The name of the owner's manager."
+
+      - name: segment_name
+        data_type: varchar
+        description: "The name of the segment the owner is assigned to."
+
+  - name: stg_targets
+    description: >
+      Quarterly bookings data by owner and segment.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - quarter_start_date
+              - owner_id
+              - segment_name
+    columns:
+      - name: quarter_start_date
+        data_type: date
+        description: "The start date of the quarter for which the booking target is for."
+        data_tests:
+          - not_null
+
+      - name: owner_id
+        data_type: varchar
+        description: "The identifier for the owner who owns this target."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_owners')
+                field: owner_id
+
+      - name: segment_name
+        data_type: varchar
+        description: "The segment associated with the target."
+        data_tests:
+          - not_null
+
+      - name: target_amount
+        data_type: bigint
+        description: "The bookings target amount."
+        data_tests:
+          - not_null

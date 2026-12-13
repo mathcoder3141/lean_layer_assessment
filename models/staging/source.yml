@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: seed_data
+    tables:
+      - name: deals
+      - name: deals_snapshot
+      - name: owners
+      - name: targets
